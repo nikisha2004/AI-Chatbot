@@ -1,0 +1,256 @@
+<div class="app-container" [class.sidebar-collapsed]="!sidebarVisible">
+
+  <!-- =========================
+       SIDEBAR
+  ========================== -->
+
+  <div class="sidebar" [class.hidden]="!sidebarVisible">
+
+    <div class="sidebar-header">
+      <div class="logo">CHATBOT</div>
+      <button class="collapse-btn" (click)="toggleSidebar()" title="Hide sidebar">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"/>
+        </svg>
+      </button>
+    </div>
+
+    <button class="new-chat-btn" (click)="newChat()">+ NEW CHAT</button>
+
+    <div class="section-title">RECENT</div>
+
+    <div class="chat-list">
+      <div
+        *ngFor="let title of chatTitles; let i = index"
+        class="chat-item"
+        [class.active]="i === currentChatIndex"
+        (click)="openChat(i)"
+      >
+        <span class="chat-title">{{ title }}</span>
+
+        <div class="chat-actions">
+
+          <button
+            (click)="renameChat(i); $event.stopPropagation()"
+            class="icon-btn"
+            title="Rename"
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+            </svg>
+          </button>
+
+          <button
+            (click)="deleteChat(i); $event.stopPropagation()"
+            class="icon-btn icon-btn--danger"
+            title="Delete"
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"/>
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+              <path d="M10 11v6M14 11v6"/>
+              <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+            </svg>
+          </button>
+
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- =========================
+       CHAT AREA
+  ========================== -->
+
+  <div class="chat-area">
+
+    <div class="chat-header">
+      <button
+        *ngIf="!sidebarVisible"
+        class="expand-btn"
+        (click)="toggleSidebar()"
+        title="Show sidebar"
+      >
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+          <line x1="3" y1="6"  x2="21" y2="6"/>
+          <line x1="3" y1="12" x2="21" y2="12"/>
+          <line x1="3" y1="18" x2="21" y2="18"/>
+        </svg>
+      </button>
+      <span class="header-prefix"></span> AI ASSISTANT
+    </div>
+
+    <!-- =========================
+         CHAT BODY
+    ========================== -->
+    <div class="chat-body" #scrollContainer>
+
+      <!-- EMPTY / WELCOME STATE -->
+      <div *ngIf="messages.length === 0" class="empty-state">
+        <div class="center-box">
+
+          <div class="welcome-icon">
+            <div class="icon-ring">
+              <span class="bot-icon">⬡</span>
+            </div>
+          </div>
+
+          <h1>How can I help you<br><span class="highlight">today?</span></h1>
+          <p>Upload a document or ask me anything.</p>
+
+          <div class="suggestions">
+
+            <div class="suggestion-card" (click)="userInput='Summarize my document'; send()">
+              <div class="card-icon">📄</div>
+              <div class="card-body">
+                <div class="card-title">Summarize document</div>
+                <div class="card-desc">Get key points instantly</div>
+              </div>
+              <div class="card-arrow">→</div>
+            </div>
+
+            <div class="suggestion-card" (click)="userInput='Explain AI simply'; send()">
+              <div class="card-icon">🤖</div>
+              <div class="card-body">
+                <div class="card-title">Explain AI</div>
+                <div class="card-desc">Simple explanation in seconds</div>
+              </div>
+              <div class="card-arrow">→</div>
+            </div>
+
+            <div class="suggestion-card" (click)="userInput='Latest tech news'; send()">
+              <div class="card-icon">📰</div>
+              <div class="card-body">
+                <div class="card-title">Latest news</div>
+                <div class="card-desc">Get current updates</div>
+              </div>
+              <div class="card-arrow">→</div>
+            </div>
+
+          </div>
+
+        </div>
+      </div>
+
+      <!-- =========================
+           CHAT MESSAGES
+      ========================== -->
+      <ng-container *ngFor="let msg of messages">
+
+        <!-- FILE + TEXT COMBO MESSAGE (new: user sent file with a message) -->
+        <div
+          *ngIf="msg.fileName && msg.text"
+          [ngClass]="msg.sender === 'user' ? 'user-row combo-row' : 'bot-row combo-row'"
+        >
+          <div class="combo-bubble user-bubble">
+            <div class="combo-file-chip">
+              <span class="combo-file-icon">📄</span>
+              <div class="combo-file-info">
+                <div class="combo-file-name">{{ msg.fileName }}</div>
+                <div class="combo-file-type">{{ msg.fileType | uppercase }}</div>
+              </div>
+            </div>
+            <div class="combo-text" [innerHTML]="formatMessage(msg.text)"></div>
+          </div>
+        </div>
+
+        <!-- FILE ONLY MESSAGE -->
+        <div
+          *ngIf="msg.fileName && !msg.text"
+          [ngClass]="msg.sender === 'user' ? 'user-row file-row' : 'bot-row file-row'"
+        >
+          <div class="file-card">
+            <div class="file-icon">📄</div>
+            <div class="file-info">
+              <div class="file-name">{{ msg.fileName }}</div>
+              <div class="file-type">{{ msg.fileType | uppercase }}</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TEXT ONLY MESSAGE -->
+        <div
+          *ngIf="msg.text && !msg.fileName"
+          [ngClass]="msg.sender === 'user' ? 'user-row' : 'bot-row'"
+        >
+          <div
+            class="bubble"
+            [ngClass]="msg.sender === 'user' ? 'user-bubble' : 'bot-bubble'"
+          >
+            <ng-container *ngIf="msg.sender === 'bot'">
+              <ng-container *ngIf="msg.text !== ''; else typingBlock">
+                <div class="message-text" [innerHTML]="formatMessage(msg.text)"></div>
+              </ng-container>
+              <ng-template #typingBlock>
+                <div class="typing"><span></span><span></span><span></span></div>
+              </ng-template>
+            </ng-container>
+
+            <ng-container *ngIf="msg.sender === 'user'">
+              <div class="message-text" [innerHTML]="formatMessage(msg.text)"></div>
+            </ng-container>
+          </div>
+        </div>
+
+      </ng-container>
+
+    </div>
+
+    <!-- =========================
+         INPUT
+    ========================== -->
+    <div class="chat-input">
+      <div class="chat-input-inner" [class.has-attachment]="pendingFile">
+
+        <!-- Staged file attachment preview (shown above the text row) -->
+        <div class="attachment-preview" *ngIf="pendingFile">
+          <div class="attachment-chip">
+            <span class="attachment-chip-icon">📄</span>
+            <div class="attachment-chip-info">
+              <span class="attachment-chip-name">{{ pendingFile.name }}</span>
+              <span class="attachment-chip-size">{{ getFileSize(pendingFile) }}</span>
+            </div>
+            <button class="attachment-chip-remove" (click)="removePendingFile()" title="Remove">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Bottom row: upload btn + input + send -->
+        <div class="input-row">
+
+          <!-- Upload button — now just stages the file, doesn't upload yet -->
+          <label class="upload-btn" title="Attach file">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66L9.41 17.41a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+            </svg>
+            <input type="file" (change)="stageFile($event)" hidden #fileInput />
+          </label>
+
+          <!-- Text input -->
+          <input
+            [(ngModel)]="userInput"
+            [placeholder]="pendingFile ? 'Ask something about this file...' : 'Type your message...'"
+            (keydown)="handleKeydown($event)"
+          />
+
+          <!-- Send button -->
+          <button class="send-btn" (click)="send()" [disabled]="loading">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="22" y1="2" x2="11" y2="13"/>
+              <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+            </svg>
+          </button>
+
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</div>

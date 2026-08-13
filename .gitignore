@@ -1,0 +1,12 @@
+.venv/
+venv/
+env/
+__pycache__/
+*.pyc
+node_modules/
+dist/
+.angular/
+.env
+.env.*
+*.log
+*.zip
